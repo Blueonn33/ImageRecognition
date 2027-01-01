@@ -8,7 +8,7 @@
 using namespace cv;
 using namespace std;
 
-// Структура за лесна настройка на параметрите за всяка снимка
+// Структура за настройка на параметрите за всяка снимка
 struct WindowParams
 {
     double lightThresh = 190.0;
@@ -34,10 +34,15 @@ int countWindows(const Mat& original, Mat& resultImage, const WindowParams& para
     resultImage = original.clone();
 
     Mat gray;
+
     if (original.channels() == 3)
+    {
         cvtColor(original, gray, COLOR_BGR2GRAY);
+    }
     else
+    {
         gray = original.clone();
+    }
 
     // 1. Подобряваме контраста с CLAHE
     Mat enhanced = applyCLAHE(gray, 2.0, Size(8, 8));
@@ -79,7 +84,9 @@ int countWindows(const Mat& original, Mat& resultImage, const WindowParams& para
         double bboxArea = bbox.width * bbox.height;
 
         if (bboxArea < minArea || bboxArea > maxArea)
+        {
             continue;
+        }
 
         double aspectRatio = (double)bbox.width / (double)bbox.height;
 
@@ -90,7 +97,9 @@ int countWindows(const Mat& original, Mat& resultImage, const WindowParams& para
             meanStdDev(roi, meanVal, stddevVal);
 
             if (stddevVal[0] < params.minStdDev)
+            {
                 continue;
+            }
 
             validWindows.push_back(bbox);
         }
@@ -98,14 +107,20 @@ int countWindows(const Mat& original, Mat& resultImage, const WindowParams& para
 
     // 7. Сортираме отгоре надолу (по редове) и отляво надясно
     int rowTolerance = original.rows / 20; // гъвкав толеранс за един и същ ред
+
     sort(validWindows.begin(), validWindows.end(), [rowTolerance](const Rect& a, const Rect& b) {
+
         if (abs(a.y - b.y) > rowTolerance)
-            return a.y < b.y; // първо по ред (Y)
+        {
+            return a.y < b.y; // първо по ред (Y)   
+        }
+
         return a.x < b.x;     // после по колона (X)
-        });
+    });
 
     // 8. Рисуваме и номерираме вече подредените прозорци
     int windowCount = 0;
+
     for (const Rect& bbox : validWindows)
     {
         windowCount++;
@@ -116,6 +131,7 @@ int countWindows(const Mat& original, Mat& resultImage, const WindowParams& para
     }
 
     string text = "Total Windows: " + to_string(windowCount);
+
     putText(resultImage, text, Point(20, 40),
         FONT_HERSHEY_SIMPLEX, 1.0, Scalar(0, 255, 255), 3);
 
@@ -138,6 +154,7 @@ int main()
         const WindowParams& params = images[i].second;
 
         Mat original = imread(path);
+
         if (original.empty())
         {
             cout << "Error: Could not read image " << path << endl;
